@@ -1,0 +1,60 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Admin = usuário logado que possui um documento em /admins/{uid}
+    function isAdmin() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function validProduct() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['nome', 'descricao', 'valor', 'ativo', 'capa', 'qtdFotos', 'criadoEm', 'atualizadoEm'])
+        && d.nome is string && d.nome.size() > 0 && d.nome.size() <= 120
+        && d.descricao is string && d.descricao.size() <= 5000
+        && d.valor is number && d.valor >= 0
+        && d.ativo is bool
+        && d.capa is string && d.capa.size() <= 150000
+        && d.qtdFotos is int && d.qtdFotos >= 0 && d.qtdFotos <= 10;
+    }
+
+    function validFoto() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['ordem', 'data'])
+        && d.ordem is int
+        && d.data is string && d.data.size() <= 900000;
+    }
+
+    // Produtos: público vê apenas os ativos; admin vê e gerencia tudo
+    match /products/{productId} {
+      allow read: if resource.data.ativo == true || isAdmin();
+      allow create, update: if isAdmin() && validProduct();
+      allow delete: if isAdmin();
+
+      // Fotos (base64): seguem a visibilidade do produto
+      match /fotos/{fotoId} {
+        allow read: if isAdmin()
+          || get(/databases/$(database)/documents/products/$(productId)).data.ativo == true;
+        allow create, update: if isAdmin() && validFoto();
+        allow delete: if isAdmin();
+      }
+    }
+
+    // Configurações da loja (nome e WhatsApp): leitura pública, escrita só admin
+    match /config/{docId} {
+      allow read: if true;
+      allow write: if isAdmin()
+        && request.resource.data.keys().hasOnly(['nome', 'whatsapp'])
+        && request.resource.data.nome is string && request.resource.data.nome.size() <= 60
+        && request.resource.data.whatsapp is string && request.resource.data.whatsapp.matches('^55[0-9]{10,11}$');
+    }
+
+    // Lista de admins: cada usuário só lê o próprio registro.
+    // Criação/remoção apenas pelo Console do Firebase.
+    match /admins/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+  }
+}
