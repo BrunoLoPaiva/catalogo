@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import Header from './components/Header'
+import CartDrawer from './components/CartDrawer'
 import Catalog from './pages/Catalog'
 import ProductPage from './pages/ProductPage'
 import Login from './pages/admin/Login'
@@ -27,6 +28,7 @@ export default function App() {
   return (
     <>
       <Header />
+      {!pathname.startsWith('/admin') && <CartDrawer />}
       <Routes>
         <Route path="/" element={<Catalog />} />
         <Route path="/produto/:id" element={<ProductPage />} />

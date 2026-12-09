@@ -19,14 +19,17 @@ if (!import.meta.env.VITE_FIREBASE_API_KEY) {
     import('./lib/auth'),
     import('./components/Toast'),
     import('./lib/settings'),
-  ]).then(([{ BrowserRouter }, { default: App }, { AuthProvider }, { ToastProvider }, { SettingsProvider }]) => {
+    import('./lib/cart'),
+  ]).then(([{ BrowserRouter }, { default: App }, { AuthProvider }, { ToastProvider }, { SettingsProvider }, { CartProvider }]) => {
     root.render(
       <React.StrictMode>
         <BrowserRouter>
           <AuthProvider>
             <SettingsProvider>
               <ToastProvider>
-                <App />
+                <CartProvider>
+                  <App />
+                </CartProvider>
               </ToastProvider>
             </SettingsProvider>
           </AuthProvider>

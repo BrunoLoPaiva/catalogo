@@ -11,6 +11,19 @@ export function whatsappLink(product, number = '') {
   return `${base}?text=${encodeURIComponent(msg)}`
 }
 
+/** Mensagem de pedido com todos os itens do carrinho. */
+export function cartWhatsappLink(items, number = '', { nome = '', obs = '' } = {}) {
+  const total = items.reduce((n, i) => n + i.qtd * i.valor, 0)
+  const itens = items.map((i) =>
+    `• ${i.qtd}x *${i.nome}*\n   ${i.qtd > 1 ? `${formatPrice(i.valor)} cada · ` : ''}${formatPrice(i.qtd * i.valor)}`)
+  const linhas = ['Olá! Gostaria de fazer um pedido:', '', ...itens, '', `*Total: ${formatPrice(total)}*`]
+  if (nome.trim()) linhas.push('', `Nome: ${nome.trim()}`)
+  if (obs.trim()) linhas.push(`${nome.trim() ? '' : '\n'}Observações: ${obs.trim()}`)
+  const msg = linhas.join('\n')
+  const digits = String(number).replace(/\D/g, '')
+  return `https://wa.me/${digits}?text=${encodeURIComponent(msg)}`
+}
+
 /** "1.234,56" | "1234.56" | "R$ 10" -> number */
 export function parsePrice(input) {
   if (typeof input === 'number') return input

@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import Carousel from '../components/Carousel'
-import { IconBack, IconWhatsApp } from '../components/Icons'
+import { IconBack, IconBag, IconWhatsApp } from '../components/Icons'
+import QtyStepper from '../components/QtyStepper'
+import { useToast } from '../components/Toast'
+import { useCart } from '../lib/cart'
 import { getProduct } from '../lib/products'
 import { formatPrice, whatsappLink } from '../lib/utils'
 import { useAuth } from '../lib/auth'
@@ -13,9 +16,13 @@ export default function ProductPage() {
   const { isAdmin } = useAuth()
   const { storeName, whatsapp } = useSettings()
   const [product, setProduct] = useState(undefined)
+  const [qtd, setQtd] = useState(1)
+  const cart = useCart()
+  const toast = useToast()
 
   useEffect(() => {
     setProduct(undefined)
+    setQtd(1)
     getProduct(id).then(setProduct).catch(() => setProduct(null))
   }, [id])
 
@@ -23,6 +30,12 @@ export default function ProductPage() {
     if (product) document.title = `${product.nome} · ${storeName}`
     return () => { document.title = storeName }
   }, [product, storeName])
+
+  const addToCart = () => {
+    cart.add({ ...product, capa: product.capa }, qtd)
+    toast(`${qtd > 1 ? `${qtd}x ` : ''}"${product.nome}" adicionado ao carrinho`)
+    setQtd(1)
+  }
 
   const back = () => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/'))
 
@@ -60,8 +73,14 @@ export default function ProductPage() {
           {isAdmin && !product.ativo && <span className="badge badge-off">Inativo — visível só para admin</span>}
           <h1 className="product-title">{product.nome}</h1>
           <p className="product-price">{formatPrice(product.valor)}</p>
-          <a className="btn btn-whatsapp btn-lg cta-desktop" href={whatsappLink(product, whatsapp)} target="_blank" rel="noopener noreferrer">
-            <IconWhatsApp /> Tenho interesse
+          {product.ativo !== false && (
+            <div className="buy-box cta-desktop">
+              <QtyStepper value={qtd} onChange={setQtd} />
+              <button className="btn btn-primary btn-lg" onClick={addToCart}><IconBag width="20" height="20" /> Adicionar ao carrinho</button>
+            </div>
+          )}
+          <a className="btn btn-ghost cta-desktop wa-secondary" href={whatsappLink(product, whatsapp)} target="_blank" rel="noopener noreferrer">
+            <IconWhatsApp /> Tirar dúvidas no WhatsApp
           </a>
           {product.descricao && (
             <div className="product-desc">
@@ -71,15 +90,13 @@ export default function ProductPage() {
           )}
         </div>
       </div>
-      <div className="cta-sticky">
-        <div>
-          <span className="cta-name">{product.nome}</span>
-          <strong>{formatPrice(product.valor)}</strong>
-        </div>
-        <a className="btn btn-whatsapp" href={whatsappLink(product, whatsapp)} target="_blank" rel="noopener noreferrer">
-          <IconWhatsApp /> Tenho interesse
+      {product.ativo !== false && <div className="cta-sticky">
+        <a className="btn btn-ghost icon-only" href={whatsappLink(product, whatsapp)} target="_blank" rel="noopener noreferrer" aria-label="Tirar dúvidas no WhatsApp">
+          <IconWhatsApp />
         </a>
-      </div>
+        <QtyStepper value={qtd} onChange={setQtd} />
+        <button className="btn btn-primary grow" onClick={addToCart}><IconBag width="18" height="18" /> Adicionar</button>
+      </div>}
     </main>
   )
 }
